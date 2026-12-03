@@ -3,12 +3,12 @@ import express from "express";
 import dns from "node:dns";
 import { connectDB } from "./db.js";
 import {
-  getAllListings,
-  getListingById,
-  addListing,
-  updateListing,
-  removeListing,
-} from "./models/Listing.js";
+  handleGetAll,
+  handleGetOne,
+  handleCreate,
+  handleUpdate,
+  handleDelete,
+} from "./controllers/listingController.js";
 
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
@@ -29,55 +29,7 @@ app.use(express.json());
 // Moved to models/Listing.js
 
 // ---------- route handlers ----------
-async function handleGetAll(req, res) {
-  res.json(await getAllListings());
-}
-
-async function handleGetOne(req, res) {
-  const listing = await getListingById(req.params.id);
-
-  if (!listing) {
-    return res.status(404).json({ error: "Listing not found" });
-  }
-
-  res.json(listing);
-}
-
-async function handleCreate(req, res) {
-  const data = req.body || {};
-
-  if (!data.title || data.pricePerNight == null) {
-    return res.status(400).json({ error: "title and pricePerNight required" });
-  }
-
-  res.status(201).json(await addListing(data));
-}
-
-async function handleUpdate(req, res) {
-  const data = req.body || {};
-
-  if (!data.title || data.pricePerNight == null) {
-    return res.status(400).json({ error: "title and pricePerNight required" });
-  }
-
-  const listing = await updateListing(req.params.id, data);
-
-  if (!listing) {
-    return res.status(404).json({ error: "Listing not found" });
-  }
-
-  res.json(listing);
-}
-
-async function handleDelete(req, res) {
-  const listing = await removeListing(req.params.id);
-
-  if (!listing) {
-    return res.status(404).json({ error: "Listing not found" });
-  }
-
-  res.status(204).end();
-}
+// Moved to controllers/listingController.js
 
 // ---------- routes ----------
 app.get("/", (req, res) => {
