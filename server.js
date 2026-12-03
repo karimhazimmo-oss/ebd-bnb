@@ -2,13 +2,7 @@ import "dotenv/config";
 import express from "express";
 import dns from "node:dns";
 import { connectDB } from "./db.js";
-import {
-  handleGetAll,
-  handleGetOne,
-  handleCreate,
-  handleUpdate,
-  handleDelete,
-} from "./controllers/listingController.js";
+import listingRoutes from "./routes/listingRoutes.js";
 
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
@@ -22,25 +16,12 @@ app.use((req, res, next) => {
 });
 app.use(express.json());
 
-// ---------- MongoDB connection ----------
-// Moved to db.js
-
-// ---------- model ----------
-// Moved to models/Listing.js
-
-// ---------- route handlers ----------
-// Moved to controllers/listingController.js
-
 // ---------- routes ----------
 app.get("/", (req, res) => {
   res.send("Welcome to ebd bnb");
 });
 
-app.get("/api/listings", handleGetAll);
-app.get("/api/listings/:id", handleGetOne);
-app.post("/api/listings", handleCreate);
-app.put("/api/listings/:id", handleUpdate);
-app.delete("/api/listings/:id", handleDelete);
+app.use("/api/listings", listingRoutes);
 
 // ---------- start server ----------
 async function startServer() {
