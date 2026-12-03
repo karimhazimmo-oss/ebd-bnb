@@ -1,8 +1,14 @@
 import "dotenv/config";
 import express from "express";
-import mongoose from "mongoose";
 import dns from "node:dns";
 import { connectDB } from "./db.js";
+import {
+  getAllListings,
+  getListingById,
+  addListing,
+  updateListing,
+  removeListing,
+} from "./models/Listing.js";
 
 dns.setServers(["8.8.8.8", "1.1.1.1"]);
 
@@ -20,38 +26,7 @@ app.use(express.json());
 // Moved to db.js
 
 // ---------- model ----------
-// The shape of one listing
-const listingSchema = new mongoose.Schema({
-  title: { type: String, required: true },
-  pricePerNight: { type: Number, required: true },
-});
-
-// The model: our handle on the "listings" collection
-const Listing = mongoose.model("Listing", listingSchema);
-
-// ---------- data functions ----------
-async function getAllListings() {
-  return Listing.find();
-}
-
-async function getListingById(id) {
-  if (!mongoose.isValidObjectId(id)) return null;
-  return Listing.findById(id);
-}
-
-async function addListing(data) {
-  return Listing.create(data);
-}
-
-async function updateListing(id, data) {
-  if (!mongoose.isValidObjectId(id)) return null;
-  return Listing.findByIdAndUpdate(id, data, { new: true });
-}
-
-async function removeListing(id) {
-  if (!mongoose.isValidObjectId(id)) return null;
-  return Listing.findByIdAndDelete(id);
-}
+// Moved to models/Listing.js
 
 // ---------- route handlers ----------
 async function handleGetAll(req, res) {
