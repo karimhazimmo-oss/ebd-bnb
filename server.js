@@ -1,86 +1,106 @@
+import "dotenv/config";
 import express from "express";
+import mongoose from "mongoose";
+import dns from "node:dns";
+import { connectDB } from "./db.js";
+
+dns.setServers(["8.8.8.8", "1.1.1.1"]);
+
+// Create Express application
 const app = express();
 
-app.use(express.json()); // lets Express read JSON request bodies
+// ---------- middleware ----------
+app.use((req, res, next) => {
+  console.log(req.method, req.url);
+  next();
+});
+app.use(express.json());
 
-const listings = [
-  { id: 1, title: "Nile View Apartment", pricePerNight: 85 },
-  { id: 2, title: "Beach House", pricePerNight: 140 },
-  { id: 3, title: "Desert Eco-Lodge", pricePerNight: 60 },
-];
-let nextId = 4;
+// ---------- MongoDB connection ----------
+// Moved to db.js
+
+// ---------- model ----------
+// The shape of one listing
+const listingSchema = new mongoose.Schema({
+  title: { type: String, required: true },
+  pricePerNight: { type: Number, required: true },
+});
+
+// The model: our handle on the "listings" collection
+const Listing = mongoose.model("Listing", listingSchema);
 
 // ---------- data functions ----------
-function getAllListings() {
-  return listings;
+async function getAllListings() {
+  return Listing.find();
 }
 
-function getListingById(id) {
-  return listings.find((listing) => listing.id === id);
+async function getListingById(id) {
+  if (!mongoose.isValidObjectId(id)) return null;
+  return Listing.findById(id);
 }
 
-function addListing(data) {
-  const listing = {
-    id: nextId++,
-    title: data.title,
-    pricePerNight: Number(data.pricePerNight),
-  };
-  listings.push(listing);
-  return listing;
+async function addListing(data) {
+  return Listing.create(data);
 }
 
-function updateListing(id, data) {
-  const listing = getListingById(id);
-  if (!listing) return null;
-  listing.title = data.title;
-  listing.pricePerNight = Number(data.pricePerNight);
-  return listing;
+async function updateListing(id, data) {
+  if (!mongoose.isValidObjectId(id)) return null;
+  return Listing.findByIdAndUpdate(id, data, { new: true });
 }
 
-function removeListing(id) {
-  const index = listings.findIndex((listing) => listing.id === id);
-  if (index === -1) return null;
-  return listings.splice(index, 1)[0];
+async function removeListing(id) {
+  if (!mongoose.isValidObjectId(id)) return null;
+  return Listing.findByIdAndDelete(id);
 }
 
 // ---------- route handlers ----------
-function handleGetAll(req, res) {
-  res.json(getAllListings());
+async function handleGetAll(req, res) {
+  res.json(await getAllListings());
 }
 
-function handleGetOne(req, res) {
-  const listing = getListingById(Number(req.params.id));
+async function handleGetOne(req, res) {
+  const listing = await getListingById(req.params.id);
+
   if (!listing) {
     return res.status(404).json({ error: "Listing not found" });
   }
+
   res.json(listing);
 }
 
-function handleCreate(req, res) {
+async function handleCreate(req, res) {
   const data = req.body || {};
-  if (!data.title || !data.pricePerNight) {
+
+  if (!data.title || data.pricePerNight == null) {
     return res.status(400).json({ error: "title and pricePerNight required" });
   }
-  res.status(201).json(addListing(data));
+
+  res.status(201).json(await addListing(data));
 }
 
-function handleUpdate(req, res) {
+async function handleUpdate(req, res) {
   const data = req.body || {};
-  if (!data.title || !data.pricePerNight) {
+
+  if (!data.title || data.pricePerNight == null) {
     return res.status(400).json({ error: "title and pricePerNight required" });
   }
-  const listing = updateListing(Number(req.params.id), data);
+
+  const listing = await updateListing(req.params.id, data);
+
   if (!listing) {
     return res.status(404).json({ error: "Listing not found" });
   }
+
   res.json(listing);
 }
 
-function handleDelete(req, res) {
-  const listing = removeListing(Number(req.params.id));
+async function handleDelete(req, res) {
+  const listing = await removeListing(req.params.id);
+
   if (!listing) {
     return res.status(404).json({ error: "Listing not found" });
   }
+
   res.status(204).end();
 }
 
@@ -95,6 +115,18 @@ app.post("/api/listings", handleCreate);
 app.put("/api/listings/:id", handleUpdate);
 app.delete("/api/listings/:id", handleDelete);
 
-app.listen(3000, () => {
-  console.log("Server is running on http://localhost:3000");
-});
+// ---------- start server ----------
+async function startServer() {
+  try {
+    await connectDB();
+
+    app.listen(3000, () => {
+      console.log("Server is running on http://localhost:3000");
+    });
+  } catch (error) {
+    console.error("Server startup failed:", error.message);
+    process.exit(1);
+  }
+}
+
+startServer();
